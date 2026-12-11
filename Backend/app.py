@@ -1,78 +1,45 @@
-import json
 import os
-from bson import ObjectId
-import certifi
-from dotenv import load_dotenv
+from datetime import datetime, timezone
 from flask import Flask, jsonify, request
-import pymongo
-from pymongo.errors import PyMongoError
-
-load_dotenv()
-
-MONGO_URI = os.getenv("MONGO_URI")
-
-client = (
-    pymongo.MongoClient(
-        MONGO_URI,
-        tlsCAFile=certifi.where(),
-        serverSelectionTimeoutMS=5000,
-    )
-    if MONGO_URI
-    else None
-)
-db = client.test if client is not None else None
-collection = db["flask-tutorials"] if db is not None else None
+from pymongo import MongoClient
 
 app = Flask(__name__)
 
+MONGO_URI = os.getenv("MONGO_URI", "")
+DB_NAME = os.getenv("MONGO_DB_NAME", "flask_assignment")
+COLLECTION_NAME = os.getenv("MONGO_TODO_COLLECTION", "todo_items")
 
-@app.route("/api", methods=["GET"])
-def api():
-    data_path = os.path.join(app.root_path, "data.json")
-    try:
-        with open(data_path, "r", encoding="utf-8") as file:
-            data = json.load(file)
-        if not isinstance(data, list):
-            return jsonify({"error": "data.json must contain a JSON list"}), 500
-        return jsonify(data), 200
-    except FileNotFoundError:
-        return jsonify({"error": "data.json not found"}), 404
-    except json.JSONDecodeError:
-        return jsonify({"error": "Invalid JSON in data.json"}), 500
+client = MongoClient(MONGO_URI) if MONGO_URI else None
+todo_collection = client[DB_NAME][COLLECTION_NAME] if client else None
 
 
-@app.route("/submit", methods=["POST"])
-def submit():
-    if collection is None or not MONGO_URI:
-        return jsonify({"error": "MONGO_URI is not configured on backend."}), 500
+@app.route("/submittodoitem", methods=["POST"])
+def submit_todo_item():
+    data = request.get_json(silent=True) or request.form.to_dict() or {}
+    item_name = str(data.get("itemName", "")).strip()
+    item_description = str(data.get("itemDescription", "")).strip()
 
-    form_data = request.get_json(silent=True) or dict(request.form)
-    if not form_data:
-        return jsonify({"error": "No form data provided."}), 400
+    if not item_name or not item_description:
+        return jsonify({
+            "error": "Both 'itemName' and 'itemDescription' are required."
+        }), 400
 
-    try:
-        collection.insert_one(form_data)
-        return jsonify({"message": "Data submitted successfully"}), 200
-    except PyMongoError as exc:
-        return jsonify({"error": f"MongoDB error: {exc}"}), 500
+    if todo_collection is None:
+        return jsonify({
+            "error": "MongoDB connection is not configured (MONGO_URI missing)."
+        }), 500
 
+    document = {
+        "itemName": item_name,
+        "itemDescription": item_description,
+        "createdAt": datetime.now(timezone.utc).isoformat(),
+    }
 
-@app.route("/view", methods=["GET"])
-def view():
-    if collection is None or not MONGO_URI:
-        return jsonify({"error": "MONGO_URI is not configured on backend."}), 500
-
-    try:
-        records = list(collection.find())
-        for item in records:
-            print(item)
-            item.pop("_id", None)
-            for key, value in item.items():
-                if isinstance(value, ObjectId):
-                    item[key] = str(value)
-        return jsonify({"data": records}), 200
-    except PyMongoError as exc:
-        return jsonify({"error": f"Database error: {exc}"}), 500
+    result = todo_collection.insert_one(document)
+    return jsonify({
+        "message": "To-Do item saved to MongoDB successfully!",
+        "id": str(result.inserted_id),
+    }), 201
 
 
 if __name__ == "__main__":
