@@ -1,0 +1,133 @@
+#!/bin/bash
+# ==============================================================================
+# DevOps Git & GitHub Workflow Assignment - Complete Command Reference
+# Repository: git@github.com:<username>/<repository-name>.git
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# TASK 1: Repository Setup & First Branch
+# ------------------------------------------------------------------------------
+
+# 1. Generate SSH key (if not already present) and copy public key to GitHub
+ssh-keygen -t ed25519 -C "<your-email@example.com>"
+eval "$(ssh-agent -s)"
+ssh-add ~/.ssh/<private-key-name>
+cat ~/.ssh/<private-key-name>.pub
+ssh -T git@github.com
+
+# 2. Clone the GitHub repository via SSH (or initialize and link remote)
+git clone git@github.com:<username>/<repository-name>.git
+cd <repository-name>
+
+# (If initialized locally first, link remote origin:)
+# git init
+# git remote add origin git@github.com:<username>/<repository-name>.git
+
+# 3. Create a new branch named after your username
+git checkout -b <username>
+
+# 4. Add Flask project files (frontend/, Backend/, data.json, etc.) to this branch
+git status
+git add .
+
+# 5. Commit the changes and merge the branch into the main branch
+git commit -m "flask and mongoDB commited"
+git checkout -b main || git checkout main
+git merge <username>
+git push -u origin main
+
+
+# ------------------------------------------------------------------------------
+# TASK 2: Update JSON & Resolve Conflicts
+# ------------------------------------------------------------------------------
+
+# 1. Create a new branch named <username>_new
+git checkout -b <username>_new
+
+# 2. Update the content of data.json used for the /api route in this branch
+# (Edit data.json in editor)
+git add data.json
+git commit -m "JSON data modified"
+
+# 3. Merge the _new branch into the main branch
+git checkout main
+git merge <username>_new
+
+# 4. If merge conflicts occur, resolve them by accepting changes from _new branch
+# (Option A: accept incoming _new changes directly for data.json)
+# git checkout --theirs data.json
+
+# 5. Stage the resolved changes, commit them, and push updates to remote
+git add data.json
+git commit -m "Merge branch '<username>_new'"
+git push origin main
+
+
+# ------------------------------------------------------------------------------
+# TASK 3: Parallel Feature Development
+# ------------------------------------------------------------------------------
+
+# 1. Branch Creation: Create two branches, master_1 and master_2, from main
+git checkout main
+git checkout -b master_1
+git checkout main
+git checkout -b master_2
+
+# 2. Feature Development in master_1:
+#    Create To-Do Page in frontend (INDEX.HTML / todo.html & app.py) with Item Name & Item Description
+git checkout master_1
+git add frontend/app.py frontend/TEMPLATES/INDEX.HTML
+git commit -m "added todo route and form in master_1"
+git push -u origin master_1
+
+# 3. Backend API in master_2:
+#    Create /submittodoitem POST route in Backend/app.py to store items in MongoDB
+git checkout master_2
+git add Backend/app.py
+git commit -m "Add /submittodoitem POST endpoint to store To-Do items in MongoDB"
+git push -u origin master_2
+
+# 4. Merging Changes: Merge both master_1 and master_2 into main
+git checkout main
+git merge master_1
+git merge master_2
+git push origin main
+
+
+# ------------------------------------------------------------------------------
+# TASK 4: Sequential Commits, Reset & Rebase
+# ------------------------------------------------------------------------------
+
+# 1 & 2. Enhancing the To-Do Form in master_1 & Committing in Sequence:
+#        Add and commit Item ID, Item UUID, and Item Hash separately
+git checkout master_1
+
+# First commit: Item ID
+git add frontend/TEMPLATES/INDEX.HTML frontend/app.py
+git commit -m "ITEM ID"
+
+# Second commit: Item UUID
+git add frontend/TEMPLATES/INDEX.HTML frontend/app.py
+git commit -m "ITEM UUID"
+
+# Third commit: Item Hash
+git add frontend/TEMPLATES/INDEX.HTML frontend/app.py
+git commit -m "ITEM HASH"
+
+git push origin master_1
+
+# 3. Merging to main: Merge master_1 into main
+git checkout main
+git merge master_1
+
+# 4. Git Reset: Roll back main to the commit where only Item ID was added using --soft
+git log --oneline -n 5
+git reset --soft <item-id-commit-hash>
+git status
+git commit -m "Keep Item ID state on main after soft reset"
+git push --force-with-lease origin main
+
+# 5. Rebasing: Rebase updated main onto master_1 while preserving individual commits
+git rebase main master_1
+git log --oneline --graph -n 8
+git push --force-with-lease origin master_1
