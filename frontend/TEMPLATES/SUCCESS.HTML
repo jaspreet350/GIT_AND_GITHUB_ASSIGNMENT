@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Submission Successful</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f4f6f9;
+      margin: 0;
+      padding: 40px;
+    }
+    .container {
+      max-width: 440px;
+      margin: auto;
+      background: #ffffff;
+      padding: 28px;
+      border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      text-align: center;
+    }
+    .success-msg {
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+      padding: 14px;
+      border-radius: 6px;
+      font-size: 17px;
+      font-weight: bold;
+      margin-bottom: 20px;
+    }
+    a.btn {
+      display: inline-block;
+      text-decoration: none;
+      background-color: #00684a;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 4px;
+      margin: 4px;
+    }
+    a.btn-secondary {
+      background-color: #2563eb;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="success-msg">{{ message }}</div>
+    <a href="/" class="btn">Back to Form</a>
+    <a href="/get-data" class="btn btn-secondary">View Data</a>
+  </div>
+</body>
+</html>

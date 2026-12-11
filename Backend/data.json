@@ -1,0 +1,17 @@
+[
+  {
+    "id": 1,
+    "name": "Jaspreet Singh",
+    "role": "DevOps Engineer"
+  },
+  {
+    "id": 2,
+    "name": "Jatin",
+    "role": "Cloud Architect"
+  },
+  {
+    "id": 3,
+    "name": "Himanshi",
+    "role": "Backend Developer"
+  }
+]
