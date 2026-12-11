@@ -1,8 +1,9 @@
 from datetime import datetime
+import os
 from flask import Flask, jsonify, redirect, render_template, request, url_for
 import requests
 
-BACKEND_URL = "http://localhost:9000"
+BACKEND_URL = os.getenv("BACKEND_URL", "http://localhost:9000")
 
 app = Flask(__name__)
 
@@ -61,6 +62,44 @@ def submit():
             error=f"Could not reach backend service: {exc}",
             form_data=form_data,
         ), 200
+
+
+@app.route("/todo", methods=["GET", "POST"])
+def todo():
+    message = None
+    error = None
+    form_data = {}
+
+    if request.method == "POST":
+        form_data = {
+            "itemName": request.form.get("itemName", "").strip(),
+            "itemDescription": request.form.get("itemDescription", "").strip(),
+        }
+        try:
+            response = requests.post(
+                f"{BACKEND_URL}/submittodoitem",
+                json=form_data,
+                timeout=10,
+            )
+            response.raise_for_status()
+            data = response.json() if response.content else {}
+            message = data.get("message", "To-Do item submitted successfully")
+        except requests.HTTPError as exc:
+            detail = ""
+            try:
+                detail = exc.response.json().get("error", "")
+            except ValueError:
+                detail = exc.response.text
+            error = detail or f"Backend returned status {exc.response.status_code}."
+        except requests.RequestException as exc:
+            error = f"Could not reach backend service: {exc}"
+
+    return render_template(
+        "todo.html",
+        message=message,
+        error=error,
+        form_data=form_data,
+    )
 
 
 @app.route("/success")
