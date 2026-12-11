@@ -72,6 +72,9 @@ def todo():
 
     if request.method == "POST":
         form_data = {
+            "itemId": request.form.get("itemId", "").strip(),
+            "itemUuid": request.form.get("itemUuid", "").strip(),
+            "itemHash": request.form.get("itemHash", "").strip(),
             "itemName": request.form.get("itemName", "").strip(),
             "itemDescription": request.form.get("itemDescription", "").strip(),
         }
@@ -100,6 +103,7 @@ def todo():
         error=error,
         form_data=form_data,
     )
+    
 
 
 @app.route("/success")
